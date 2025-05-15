@@ -9,15 +9,22 @@ Required packages can be installed through:
 
 `conda env create -f environment.yml`
 ## Datasets and Checkpoints
+- [IXI dataset](https://brain-development.org/ixi-dataset/)
+- [fastMRI Brain dataset](https://fastmri.med.nyu.edu/)
+
+The Coil-sensitivities-maps are generated through [ESPIRIT](http://people.eecs.berkeley.edu/~mlustig/Software.html)
+
+The IXI images we used are 256x256, and fastMRI iamges are 2x512x512([real,imag]). The dataset generating settings are designed in Data/CreateDataset.py. Run `DatasetPrep.py` to get datasets you need.
+
 The datasets and checkpoints we use will be shared through Google Drive soon.
 ## Training
 To train the single-coil model (IXI), run the following command:
 
-`python RunSingleCoil.py`
+`python Run.py --train --dataset fastMRI --gpu 0 --exp_name ixi_run_1`
 
 To train the multi-coil model (fastMRI), run the following command:
 
-`python RunMultiCoil.py`
+`python Run.py --train --dataset fastMRI --gpu 0 --exp_name fastmri_run_1`
 ## Evaluation
 
 ## Citation

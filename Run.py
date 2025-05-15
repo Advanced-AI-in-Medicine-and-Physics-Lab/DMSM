@@ -4,64 +4,96 @@ import argparse
 import numpy as np
 import tensorflow.compat.v1 as tf
 from diffusion.diffusion_tf.diffusion_utils import get_beta_schedule, GaussianDiffusion2
-from diffusion.diffusion_tf.models.MulticoilModelPABs import SSDiffRecon_Model_Multicoil
-from diffusion.diffusion_tf.gpu_utils import gpu_tpu_utils_fastmri as gpu_utils
 from diffusion.diffusion_tf.gpu_utils import datasets
 import Dual_SDiff.PartialMask as PartialMask
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 tf.disable_v2_behavior()
 
-class Model(gpu_utils.Model):
-    def __init__(self, *, model_mean_type, model_var_type, betas: np.ndarray):
+def get_model_class(dataset):
+    if dataset == 'fastMRI':
+        from diffusion.diffusion_tf.models.MulticoilModelPABs import SSDiffRecon_Model_Multicoil
+        from diffusion.diffusion_tf.gpu_utils import gpu_tpu_utils_fastmri as gpu_utils
+        return SSDiffRecon_Model_Multicoil, gpu_utils
+    elif dataset == 'ixi':
+        from diffusion.diffusion_tf.models.model_singlecoil import SSDiffRecon_Model
+        from diffusion.diffusion_tf.gpu_utils import gpu_tpu_utils_ixi as gpu_utils
+        return SSDiffRecon_Model, gpu_utils
+    else:
+        raise ValueError(f"Unsupported dataset: {dataset}")
+
+class Model:
+    def __init__(self, *, model_mean_type, model_var_type, betas: np.ndarray, dataset):
+        ModelClass, self.gpu_utils = get_model_class(dataset)
         self.diffusion = GaussianDiffusion2(
             betas=betas, model_mean_type=model_mean_type, model_var_type=model_var_type
         )
-        self.model_class = SSDiffRecon_Model_Multicoil()
+        self.model_class = ModelClass()
+        self.dataset = dataset
 
     def get_trainables(self):
         return self.model_class.get_trainable_variables()
 
-    def _denoise(self, x, us_im, t, y, mask, coil_map):
+    def _denoise(self, x, us_im, t, y, mask, coil_map=None):
         B = x.shape[0]
         assert x.dtype == tf.float32
         assert t.shape == [B] and t.dtype in [tf.int32, tf.int64]
 
-        return self.model_class.model(
-            us_im=us_im, noisy_sample=x, label=y, time=t, mask=mask, coil_map=coil_map
-        )
+        if self.dataset == 'fastMRI':
+            return self.model_class.model(
+                us_im=us_im, noisy_sample=x, label=y, time=t, mask=mask, coil_map=coil_map
+            )
+        elif self.dataset == 'ixi':
+            return self.model_class.model(
+                us_im=us_im, noisy_sample=x, label=y, time=t, mask=mask
+            )
 
-    def train_fn(self, us_im, y, mask, coil_map, alpha=0.3):
+    def train_fn(self, us_im, y, mask, coil_map=None, fs_im=None, alpha=0.3):
         B = us_im.shape[0]
         t = tf.random_uniform([B], 0, self.diffusion.num_timesteps, dtype=tf.int32)
 
         mask_1, mask_2 = PartialMask.partial_mask_creator(mask, alpha)
         cond_mask, res_mask = PartialMask.partial_mask_creator(mask, 0.95)
 
-        new_us_im_1 = PartialMask.us_im_creator_fastmri(
-            new_mask=mask_1, us_im=us_im, coil_map=coil_map
-        )
-        new_us_im_2 = PartialMask.us_im_creator_fastmri(
-            new_mask=mask_2, us_im=us_im, coil_map=coil_map
-        )
-
-        losses = self.diffusion.training_losses_fastmri_ssdu(
-            denoise_fn=functools.partial(
-                self._denoise, us_im=us_im, y=y, mask=cond_mask, coil_map=coil_map
-            ),
-            x_start_1=new_us_im_1,
-            x_start_2=new_us_im_2,
-            x_start_3=us_im,
-            us_im=us_im,
-            t=t,
-            coil_map=coil_map,
-            res_mask=res_mask,
-        )
+        if self.dataset == 'fastMRI':
+            new_us_im_1 = PartialMask.us_im_creator_fastmri(
+                new_mask=mask_1, us_im=us_im, coil_map=coil_map
+            )
+            new_us_im_2 = PartialMask.us_im_creator_fastmri(
+                new_mask=mask_2, us_im=us_im, coil_map=coil_map
+            )
+            losses = self.diffusion.training_losses_fastmri_ssdu(
+                denoise_fn=functools.partial(
+                    self._denoise, us_im=us_im, y=y, mask=cond_mask, coil_map=coil_map
+                ),
+                x_start_1=new_us_im_1,
+                x_start_2=new_us_im_2,
+                x_start_3=us_im,
+                us_im=us_im,
+                t=t,
+                coil_map=coil_map,
+                res_mask=res_mask,
+            )
+        elif self.dataset == 'ixi':
+            new_us_im_1 = PartialMask.us_im_creator_ixi(new_mask=mask_1, us_im=us_im)
+            new_us_im_2 = PartialMask.us_im_creator_ixi(new_mask=mask_2, us_im=us_im)
+            losses = self.diffusion.training_losses_ixi_ssdu(
+                denoise_fn=functools.partial(
+                    self._denoise, us_im=us_im, y=y, mask=cond_mask
+                ),
+                x_start_1=new_us_im_1,
+                x_start_2=new_us_im_2,
+                x_start_3=us_im,
+                us_im=us_im,
+                fs_im=fs_im,
+                t=t,
+                res_mask=res_mask,
+            )
 
         assert losses.shape == t.shape == [B]
         return {'loss': tf.reduce_mean(losses)}
 
-    def samples_fn(self, dummy_noise, y, us_im, mask, coil_map):
+    def samples_fn(self, dummy_noise, y, us_im, mask, coil_map=None):
         sample = self.diffusion.p_sample_loop(
             denoise_fn=functools.partial(
                 self._denoise, y=y, us_im=us_im, mask=mask, coil_map=coil_map
@@ -73,6 +105,7 @@ class Model(gpu_utils.Model):
         return {'samples': sample}
 
 def evaluation(args):
+    _, gpu_utils = get_model_class(args.dataset)
     ds = datasets.get_dataset(args.dataset, batch_size=args.batch_size, phase='test')
     worker = gpu_utils.EvalWorker(
         model_constructor=lambda: Model(
@@ -81,12 +114,14 @@ def evaluation(args):
             betas=get_beta_schedule(
                 args.beta_schedule, beta_start=args.beta_start, beta_end=args.beta_end, num_diffusion_timesteps=args.num_diffusion_timesteps
             ),
+            dataset=args.dataset
         ),
         total_bs=args.batch_size, dataset=ds
     )
     worker.run(logdir=args.results_dir, eval_checkpoint=args.eval_checkpoint)
 
 def train(args):
+    _, gpu_utils = get_model_class(args.dataset)
     ds = datasets.get_dataset(args.dataset, batch_size=args.batch_size, phase='train')
     gpu_utils.run_training(
         exp_name=args.exp_name,
@@ -96,6 +131,7 @@ def train(args):
             betas=get_beta_schedule(
                 args.beta_schedule, beta_start=args.beta_start, beta_end=args.beta_end, num_diffusion_timesteps=args.num_diffusion_timesteps
             ),
+            dataset=args.dataset
         ),
         optimizer=args.optimizer, total_bs=args.batch_size, lr=args.lr, warmup=args.warmup, grad_clip=args.grad_clip,
         train_input_fn=ds.train_input_fn,
@@ -103,13 +139,13 @@ def train(args):
     )
 
 def get_args_parser():
-    parser = argparse.ArgumentParser('SSDiffRecon train and evaluate for fastMRI', add_help=False)
-    parser.add_argument('--train', action='store_true', default=True)
+    parser = argparse.ArgumentParser('SSDiffRecon train and evaluate', add_help=False)
+    parser.add_argument('--train', action='store_true', default=False)
     parser.add_argument('--eval', action='store_true', default=False)
-    parser.add_argument('--results_dir', type=str, default="/home/yuxuan/Dual_SDiff/results/fastMRI/fastMRI_ssdiff_pre")
-    parser.add_argument('--exp_name', type=str, default="fastmri_dual_new_net_30_mask")
+    parser.add_argument('--dataset', type=str, required=True, choices=['fastMRI', 'ixi'])
+    parser.add_argument('--results_dir', type=str, default="../Results/")
+    parser.add_argument('--exp_name', type=str, default="")
     parser.add_argument('--gpu', type=str, default='0')
-    parser.add_argument('--dataset', type=str, default='fastMRI')
     parser.add_argument('--batch_size', type=int, default=1)
     parser.add_argument('--optimizer', type=str, default='adam')
     parser.add_argument('--grad_clip', type=float, default=1.)
@@ -120,7 +156,6 @@ def get_args_parser():
     parser.add_argument('--beta_end', type=int, default=0.01)
     parser.add_argument('--beta_schedule', type=str, default='linear')
     parser.add_argument('--eval_checkpoint', type=str, default='')
-
     return parser
 
 if __name__ == '__main__':
@@ -133,4 +168,4 @@ if __name__ == '__main__':
         args.num_diffusion_timesteps = 5
         evaluation(args)
     else:
-        print("specify mode")
+        print("Specify mode: --train or --eval")
