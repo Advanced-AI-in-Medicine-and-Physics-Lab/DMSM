@@ -1,7 +1,16 @@
 # Adapted from https://github.com/hojonathanho/diffusion to work on multiple inputs
+from pathlib import Path
+
 import numpy as np
 import tensorflow.compat.v1 as tf
 tf.disable_v2_behavior()
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DATASETS_ROOT = PROJECT_ROOT / "Data" / "datasets"
+
+
+def _data_path(*parts):
+  return str(DATASETS_ROOT.joinpath(*parts))
 
 class IXI_dataset:
   def __init__(self,
@@ -210,63 +219,62 @@ def get_dataset(name, *, batch_size, phase='train'):
 
   if name == "ixi":
     if phase == 'train':
-        return IXI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/train_us_sv/-r08.tfrecords",
-                           
-                           "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/train_map_sv/-r08.tfrecords",
-                           '/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/train_fs/-r08.tfrecords',
-                           "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/train_us/-rxx.labels", batch_size=batch_size)
+        return IXI_dataset(_data_path("tfrecords_dataset", "train_us_sv", "-r08.tfrecords"),
+                           _data_path("tfrecords_dataset", "train_map_sv", "-r08.tfrecords"),
+                           _data_path("tfrecords_dataset", "train_fs", "-r08.tfrecords"),
+                           _data_path("tfrecords_dataset", "train_us", "-rxx.labels"), batch_size=batch_size)
     elif phase == 'test':
-      return IXI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/IXI/test/test_us_8x/test_us_8x-r08.tfrecords",
-                         "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/IXI/test/test_map_8x/train.tfrecords",
-                         "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/IXI/test/test_us_8x/-rxx.labels", batch_size=batch_size)
-      """ return IXI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/IXI/TFRecords/IXI_T1/data_4x/-r08.tfrecords",
-                         "/home/yuxuan/Dual_SDiff/data/datasets/IXI/TFRecords/IXI_T1/map_4x/-r08.tfrecords",
-                         "/home/yuxuan/Dual_SDiff/data/datasets/IXI/TFRecords/IXI_T1/data_4x/-rxx.labels", batch_size=batch_size) """
+      return IXI_dataset(_data_path("tfrecords_dataset", "IXI", "test", "test_us_8x", "test_us_8x-r08.tfrecords"),
+                         _data_path("tfrecords_dataset", "IXI", "test", "test_map_8x", "train.tfrecords"),
+                         _data_path("tfrecords_dataset", "IXI", "test", "test_us_8x", "-rxx.labels"), batch_size=batch_size)
+      """ return IXI_dataset(_data_path("IXI", "TFRecords", "IXI_T1", "data_4x", "-r08.tfrecords"),
+                         _data_path("IXI", "TFRecords", "IXI_T1", "map_4x", "-r08.tfrecords"),
+                         _data_path("IXI", "TFRecords", "IXI_T1", "data_4x", "-rxx.labels"), batch_size=batch_size) """
     elif phase == 'val':
-      return IXI_dataset("/home/yuxuan/SSDiffRecon/data/datasets/tfrecords-datasets/ixi_mixed_val_us_images/-r08.tfrecords",
-                         "/home/yuxuan/SSDiffRecon/data/datasets/tfrecords-datasets/ixi_mixed_val_mask_images/-r08.tfrecords",
-                         "/home/yuxuan/SSDiffRecon/data/datasets/tfrecords-datasets/ixi_mixed_val_us_images/-rxx.labels", batch_size=batch_size)
+      return IXI_dataset(_data_path("tfrecords-datasets", "ixi_mixed_val_us_images", "-r08.tfrecords"),
+                         _data_path("tfrecords-datasets", "ixi_mixed_val_mask_images", "-r08.tfrecords"),
+                         _data_path("tfrecords-datasets", "ixi_mixed_val_us_images", "-rxx.labels"), batch_size=batch_size)
     else:
       print("none of the phases is selected")
   elif name == 'fastMRI':
     if phase == 'train':
-      return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_us/-r09.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_mask/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_coil_maps/train.tfrecords", 
-                              #"/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_fs/-r09.tfrecords",
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_us/-rxx.labels", batch_size=batch_size)
+      return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "ssdiff", "ssdiff_train_us", "-r09.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "ssdiff_train_mask", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "ssdiff_train_coil_maps", "train.tfrecords"),
+                              #_data_path("tfrecords_dataset", "fastMRI", "ssdiff", "ssdiff_train_fs", "-r09.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "ssdiff_train_us", "-rxx.labels"), batch_size=batch_size)
     elif phase == 'val':
-      return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/test/test_us/-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/test/test_mask/test.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/test/test_coil_maps/test.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/ssdiff/test/test_us/-rxx.labels", batch_size=batch_size)
+      return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "ssdiff", "test", "test_us", "-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "test", "test_mask", "test.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "test", "test_coil_maps", "test.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "ssdiff", "test", "test_us", "-rxx.labels"), batch_size=batch_size)
     elif phase == 'test':
       if 1:
-        return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_us_4x/test_us_4x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_map_4x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_us_4x/-rxx.labels", batch_size=batch_size)  
-        """ return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_us_4x/test_us_4x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_map_4x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_us_4x/-rxx.labels", batch_size=batch_size) """  
-        """ return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_us_4x/test_us_4x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_map_4x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_us_4x/-rxx.labels", batch_size=batch_size) """ 
+        """ return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_us_4x", "test_us_4x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_map_4x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_us_4x", "-rxx.labels"), batch_size=batch_size) """
+        return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_us_4x", "test_us_4x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_map_4x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_us_4x", "-rxx.labels"), batch_size=batch_size)
+        """ return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_us_4x", "test_us_4x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_map_4x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_us_4x", "-rxx.labels"), batch_size=batch_size) """
       else :
-        """ return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_us_8x/test_us_8x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_map_8x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/FLAIR/test_us_8x/-rxx.labels", batch_size=batch_size) """ 
-        """ return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_us_8x/test_us_8x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_map_8x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T1/test_us_8x/-rxx.labels", batch_size=batch_size) """
-        return fastMRI_dataset("/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_us_8x/test_us_8x-r09.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_map_8x/train.tfrecords", 
-                             "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_coil_maps/train.tfrecords", 
-                              "/home/yuxuan/Dual_SDiff/data/datasets/tfrecords_dataset/fastMRI/test/T2/test_us_8x/-rxx.labels", batch_size=batch_size)                      
+        """ return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_us_8x", "test_us_8x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_map_8x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "FLAIR", "test_us_8x", "-rxx.labels"), batch_size=batch_size) """
+        """ return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_us_8x", "test_us_8x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_map_8x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "T1", "test_us_8x", "-rxx.labels"), batch_size=batch_size) """
+        return fastMRI_dataset(_data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_us_8x", "test_us_8x-r09.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_map_8x", "train.tfrecords"),
+                             _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_coil_maps", "train.tfrecords"),
+                              _data_path("tfrecords_dataset", "fastMRI", "test", "T2", "test_us_8x", "-rxx.labels"), batch_size=batch_size)
       
   else:
      print("Dataset is not defined")

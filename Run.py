@@ -3,22 +3,23 @@ import functools
 import argparse
 import numpy as np
 import tensorflow.compat.v1 as tf
-from diffusion.diffusion_tf.diffusion_utils import get_beta_schedule, GaussianDiffusion2
-from diffusion.diffusion_tf.gpu_utils import datasets
-import Dual_SDiff.PartialMask as PartialMask
+from Model.DiffusionModel.DiffusionUtils import get_beta_schedule, GaussianDiffusion2
+from Model.DiffusionModel.gpu_utils import datasets
+
+import PartialMask
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 tf.disable_v2_behavior()
 
 def get_model_class(dataset):
     if dataset == 'fastMRI':
-        from diffusion.diffusion_tf.models.MulticoilModelPABs import SSDiffRecon_Model_Multicoil
-        from diffusion.diffusion_tf.gpu_utils import gpu_tpu_utils_fastmri as gpu_utils
-        return SSDiffRecon_Model_Multicoil, gpu_utils
+        from Model.DiffusionModel.models.MulticoilModelPABs import DMSM_Model_Multicoil
+        from Model.DiffusionModel.gpu_utils import gpu_tpu_utils_fastmri as gpu_utils
+        return DMSM_Model_Multicoil, gpu_utils
     elif dataset == 'ixi':
-        from diffusion.diffusion_tf.models.model_singlecoil import SSDiffRecon_Model
-        from diffusion.diffusion_tf.gpu_utils import gpu_tpu_utils_ixi as gpu_utils
-        return SSDiffRecon_Model, gpu_utils
+        from Model.DiffusionModel.models.model_singlecoil import DMSM_Model
+        from Model.DiffusionModel.gpu_utils import gpu_tpu_utils_ixi as gpu_utils
+        return DMSM_Model, gpu_utils
     else:
         raise ValueError(f"Unsupported dataset: {dataset}")
 

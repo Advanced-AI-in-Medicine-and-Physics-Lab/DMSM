@@ -7,7 +7,7 @@ from .NetworkHelpers import *
 import dnnlib.tflib as tflib
 from .LHAN_Model import LHAN
 LHAN_Model = LHAN(2, 2, upscale=1, feature_channels=48)
-class SSDiffRecon_Model():
+class DMSM_Model():
 
     def __init__(self):
         tflib.init_tf()

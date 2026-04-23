@@ -5,7 +5,7 @@ from .NetworkHelpers import *
 import dnnlib.tflib as tflib
 from .LHAN_Model import LHAN
 LHAN_Model = LHAN(2, 2, upscale=1, feature_channels=48)
-class SSDiffRecon_Model_Multicoil:
+class DMSM_Model_Multicoil:
     def __init__(self):
         tflib.init_tf()
         self.Diff_Network = None

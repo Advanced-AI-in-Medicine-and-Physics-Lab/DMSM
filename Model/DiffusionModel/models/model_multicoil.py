@@ -4,7 +4,7 @@ tf.disable_v2_behavior()
 from .NetworkHelpers import *
 import dnnlib.tflib as tflib
 
-class SSDiffRecon_Model_Multicoil():
+class DMSM_Model_Multicoil():
     
     def __init__(self):
         tflib.init_tf()
