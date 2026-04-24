@@ -31,9 +31,9 @@ Typical subfolders used by the training/evaluation code:
 
 - `Data/datasets/tfrecords_dataset/IXI/test/test_us_8x/`
 - `Data/datasets/tfrecords_dataset/IXI/test/test_map_8x/`
-- `Data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_us/`
-- `Data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_mask/`
-- `Data/datasets/tfrecords_dataset/fastMRI/ssdiff/ssdiff_train_coil_maps/`
+- `Data/datasets/tfrecords_dataset/fastMRI/dmsm/dmsm_train_us/`
+- `Data/datasets/tfrecords_dataset/fastMRI/dmsm/dmsm_train_mask/`
+- `Data/datasets/tfrecords_dataset/fastMRI/dmsm/dmsm_train_coil_maps/`
 - `Data/datasets/tfrecords_dataset/fastMRI/test/T1/test_us_4x/`
 - `Data/datasets/tfrecords_dataset/fastMRI/test/T1/test_map_4x/`
 - `Data/datasets/tfrecords_dataset/fastMRI/test/T1/test_coil_maps/`
@@ -64,7 +64,7 @@ Training flow in `Run.py`:
 1. Build dataset loader with `datasets.get_dataset(..., phase='train')`.
 2. Build diffusion model with `GaussianDiffusion2` and dataset-specific backbone.
 3. For self-supervised training, generate partial masks via `PartialMask.partial_mask_creator` and build masked inputs.
-4. Optimize reconstruction diffusion loss using dataset-specific SSDU loss functions.
+4. Optimize reconstruction diffusion loss using dataset-specific DMSM loss functions.
 
 ## Evaluation
 To evaluate from a checkpoint:
