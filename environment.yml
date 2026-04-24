@@ -1,4 +1,4 @@
-name: ssdiffrecon_env
+name: dmsm
 channels:
   - conda-forge
   - defaults
@@ -340,4 +340,3 @@ dependencies:
       - werkzeug==2.2.2
       - wrapt==1.12.1
       - zipp==3.13.0
-prefix: /home/yuxuan/anaconda3/envs/ssdiffrecon_env
